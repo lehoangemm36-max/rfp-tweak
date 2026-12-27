@@ -13,30 +13,34 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install Theos (roothide fork)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-
-          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
-          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+          set -e
+          export THEOS="$HOME/theos"
+          git clone --recursive https://github.com/roothide/theos.git "$THEOS"
+          brew install ldid xz
+          "$THEOS/bin/install-sdk" latest
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          echo "$THEOS/bin" >> "$GITHUB_PATH"
 
       - name: Verify toolchain
         run: |
           set -e
           echo "THEOS=$THEOS"
-          test -d "$THEOS/vendor/mod/roothide" || { echo "FAIL: roothide scheme missing (wrong Theos)"; exit 1; }
+          test -d "$THEOS/vendor/mod/roothide" || { echo "FAIL: roothide scheme missing"; exit 1; }
           test -f "$THEOS/bin/dm.pl" || { echo "FAIL: dm.pl missing"; exit 1; }
           ls "$THEOS/sdks"
-          ldid -v 2>&1 | head -n 2 || true
 
       - name: Build package
         run: |
           make clean || true
-          make package FINALPACKAGE=1 DEBUG=0 THEOS_PACKAGE_SCHEME=roothide
+          make package FINALPACKAGE=1 DEBUG=0
 
       - name: Inspect package
         run: |
           ls -la packages/
-          dpkg-deb -I packages/*.deb
-          dpkg-deb -c packages/*.deb | head -n 40
+          ar t packages/*.deb
 
       - name: Upload .deb
         uses: actions/upload-artifact@v4
