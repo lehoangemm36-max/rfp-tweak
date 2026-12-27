@@ -1,0 +1,9 @@
+Package: com.zaka.rfp
+Name: RFP - Device Randomizer
+Version: 1.1.0
+Architecture: iphoneos-arm64e
+Description: One-tap device fingerprint randomizer (model / serial / UDID / MAC / IDFV / IDFA) per app, with a full app-data wipe (container + keychain + app groups) and a built-in self-check panel.
+Maintainer: Zaka
+Author: Zaka
+Section: Tweaks
+Depends: firmware (>= 15.0), mobilesubstrate | ellekit
