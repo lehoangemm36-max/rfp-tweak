@@ -1,0 +1,46 @@
+name: build-deb
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Theos (roothide fork)
+        run: |
+
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
+          echo "$HOME/theos/bin" >> "$GITHUB_PATH"
+
+      - name: Verify toolchain
+        run: |
+          set -e
+          echo "THEOS=$THEOS"
+          test -d "$THEOS/vendor/mod/roothide" || { echo "FAIL: roothide scheme missing (wrong Theos)"; exit 1; }
+          test -f "$THEOS/bin/dm.pl" || { echo "FAIL: dm.pl missing"; exit 1; }
+          ls "$THEOS/sdks"
+          ldid -v 2>&1 | head -n 2 || true
+
+      - name: Build package
+        run: |
+          make clean || true
+          make package FINALPACKAGE=1 DEBUG=0 THEOS_PACKAGE_SCHEME=roothide
+
+      - name: Inspect package
+        run: |
+          ls -la packages/
+          dpkg-deb -I packages/*.deb
+          dpkg-deb -c packages/*.deb | head -n 40
+
+      - name: Upload .deb
+        uses: actions/upload-artifact@v4
+        with:
+          name: rfp-deb
+          path: packages/*.deb
+          if-no-files-found: error
